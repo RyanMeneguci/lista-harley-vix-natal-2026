@@ -108,9 +108,10 @@ tbody tr:active td{filter:brightness(.95)}
 </style>
 <section class="exp">
   <h2>Exportar para o cliente</h2>
-  <p>Planilha (.csv abre no Excel e no Google Sheets) ou texto pronto para colar no WhatsApp/e-mail.</p>
+  <p>PDF com o mesmo visual da lista, planilha (.csv abre no Excel e no Google Sheets) ou texto pronto para colar no WhatsApp/e-mail.</p>
   <div class="row">
-    <button class="btn" id="dlCsv" hidden>Baixar planilha (.csv)</button>
+    <button class="btn" id="dlPdf">Baixar PDF</button>
+    <button class="btn alt" id="dlCsv" hidden>Baixar planilha (.csv)</button>
     <button class="btn alt" id="cpAll">Copiar lista completa</button>
     <button class="btn alt" id="cpOk">Copiar só confirmados</button>
   </div>
@@ -213,6 +214,47 @@ $("dlCsv").addEventListener("click",async()=>{
 const standalone=navigator.standalone||matchMedia("(display-mode: standalone)").matches;let seen=false;try{seen=localStorage.getItem(KEY+"-ios")==="1"}catch(e){}
 if(ios&&!standalone&&!seen)$("ios").hidden=false;
 $("iosX").addEventListener("click",()=>{$("ios").hidden=true;try{localStorage.setItem(KEY+"-ios","1")}catch(e){}})}
+const loadPdf=()=>window.jspdf?Promise.resolve():new Promise((ok,no)=>{const s=document.createElement("script");s.src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js";s.onload=ok;s.onerror=no;document.head.appendChild(s)});
+function buildPdf(){
+  const {jsPDF}=window.jspdf,d=new jsPDF({unit:"mm",format:"a4"});
+  const W=210,M=12,CW=W-2*M,c1=18,c2=CW*0.56,c3=CW-c1-c2,RH=5.6;
+  const col=(h)=>[parseInt(h.slice(1,3),16),parseInt(h.slice(3,5),16),parseInt(h.slice(5,7),16)];
+  const fill=(h)=>d.setFillColor(...col(h)),txt=(h)=>d.setTextColor(...col(h)),ln=(h)=>d.setDrawColor(...col(h));
+  const all=sorted(),ok=G.filter(g=>g.c).length;
+  let y=M;
+  fill("#1f3a2e");d.rect(M,y,CW,12,"F");txt("#ffffff");d.setFont("helvetica","bold");d.setFontSize(15);d.text("HARLEY VIX - NATAL 2026",W/2,y+8,{align:"center"});y+=12;
+  fill("#ece6da");d.rect(M,y,CW,7,"F");txt("#6b716d");d.setFontSize(8);d.text("LISTA DE CONVIDADOS | CONFIRMAÇÃO DE PRESENÇA",W/2,y+4.6,{align:"center"});y+=11;
+  const bw=CW/3,stats=[["CONVIDADOS",G.length,"#ffffff"],["CONFIRMADOS",ok,"#dcefe1"],["PENDENTES",G.length-ok,"#fcefcf"]];
+  ln("#d9dcd9");d.setLineWidth(0.25);
+  stats.forEach(([l,v,bg],i)=>{const x=M+i*bw;fill(bg);d.rect(x,y,bw,20,"FD");txt("#6b716d");d.setFontSize(7.5);d.setFont("helvetica","bold");d.text(l,x+bw/2,y+5,{align:"center"});d.line(x+3,y+7,x+bw-3,y+7);txt("#1c1f1d");d.setFontSize(20);d.text(String(v),x+bw/2,y+16.5,{align:"center"})});
+  y+=20;fill("#fcefcf");d.rect(M,y+1,CW,1.8,"F");fill("#1aa35a");if(G.length)d.rect(M,y+1,CW*ok/G.length,1.8,"F");y+=7;
+  const head=()=>{fill("#1f3a2e");d.rect(M,y,CW,7,"F");txt("#ffffff");d.setFont("helvetica","bold");d.setFontSize(8.5);d.text("Nº",M+c1/2,y+4.7,{align:"center"});d.text("Nome do convidado",M+c1+2,y+4.7);d.text("Confirmação de presença",M+c1+c2+c3/2,y+4.7,{align:"center"});y+=7};
+  head();
+  all.forEach((g,i)=>{
+    if(y+RH>297-M-6){d.addPage();y=M;head()}
+    if(i%2){fill("#f6f7f6");d.rect(M,y,c1+c2,RH,"F")}
+    fill(g.c?"#dcefe1":"#fcefcf");d.rect(M+c1+c2,y,c3,RH,"F");
+    ln("#d9dcd9");d.line(M,y+RH,M+CW,y+RH);
+    d.setFont("helvetica","normal");d.setFontSize(8.5);txt("#6b716d");d.text(String(i+1),M+c1/2,y+3.9,{align:"center"});
+    txt("#1c1f1d");d.text(g.n,M+c1+2,y+3.9);
+    if(g.c){const cx=M+c1+c2+c3/2;fill("#1aa35a");d.circle(cx-4.5,y+RH/2,1.1,"F");txt("#137a43");d.setFont("helvetica","bold");d.text("OK",cx-2.5,y+3.9)}
+    y+=RH;
+  });
+  const n=d.getNumberOfPages(),st=stamp();
+  for(let p=1;p<=n;p++){d.setPage(p);d.setFont("helvetica","normal");d.setFontSize(7.5);txt("#6b716d");d.text("Atualizado em "+st,M,297-7);d.text(`Página ${p} de ${n}`,W-M,297-7,{align:"right"})}
+  return d;
+}
+$("dlPdf").addEventListener("click",async()=>{
+  const b=$("dlPdf"),t=b.textContent;b.disabled=true;b.textContent="Gerando PDF…";
+  try{
+    await loadPdf();const doc=buildPdf(),fn="Harley Vix - Natal 2026 - convidados.pdf";
+    const blob=doc.output("blob"),file=new File([blob],fn,{type:"application/pdf"});
+    if(dl){await dl.save({filename:fn,data:blob})}
+    else if(matchMedia("(pointer:coarse)").matches&&navigator.canShare&&navigator.canShare({files:[file]})){try{await navigator.share({files:[file],title:"Lista de convidados"})}catch(e){}}
+    else doc.save(fn);
+  }catch(e){toast("Não foi possível gerar o PDF")}
+  b.disabled=false;b.textContent=t;
+});
 render();
 if(!(window.claude&&window.claude.use)){$("dlCsv").hidden=false;if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js").catch(()=>{})}
 else{window.claude.use("downloads").then(d=>{if(d){dl=d;$("dlCsv").hidden=false}}).catch(()=>{})}
