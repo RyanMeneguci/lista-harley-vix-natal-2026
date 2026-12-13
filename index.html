@@ -1,0 +1,210 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Harley Vix - Natal 2026</title>
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#1f3a2e">
+<link rel="apple-touch-icon" href="icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Lista Natal">
+<meta name="claude:search" content="Lista de convidados com confirmação de presença. Toque em um nome para marcar ou desmarcar OK; os contadores de convidados, confirmados e pendentes se atualizam sozinhos. Permite cadastrar convidados, buscar, filtrar e exportar a lista em CSV ou texto. Visual de planilha com cabeçalho verde-escuro e coluna creme.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Lato:wght@400;700;900&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#121614);--ink:light-dark(#1c1f1d,#e8ece9);--mute:light-dark(#6b716d,#9aa39d);--dk:#1f3a2e;--beige:light-dark(#ece6da,#2a2722);--ok:light-dark(#dcefe1,#1d3527);--pend:light-dark(#fcefcf,#3a321c);--line:light-dark(#d9dcd9,#2c322e);--row:light-dark(#f6f7f6,#181d1a);--acc:#1aa35a}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 Lato,system-ui,sans-serif;overflow-x:clip}
+.wrap{max-width:760px;margin:0 auto;padding:16px 16px 120px}
+button,input{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<style>
+.hd{background:var(--dk);color:#fff;text-align:center;font-weight:900;font-size:clamp(20px,5vw,26px);padding:14px 10px;letter-spacing:.01em}
+.sub{background:var(--beige);text-align:center;font-size:13px;font-weight:700;padding:8px;color:var(--mute)}
+.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));margin-top:14px;border:1px solid var(--line)}
+.stats div{text-align:center;padding:8px 4px 12px;border-left:1px solid var(--line)}
+.stats div:first-child{border-left:0}
+.stats small{display:block;font-size:13px;font-weight:700;color:var(--mute);padding-bottom:6px;border-bottom:1px solid var(--line);margin-bottom:8px}
+.stats b{font-size:clamp(28px,8vw,38px);font-weight:900;line-height:1}
+.s-ok{background:var(--ok)}.s-pe{background:var(--pend)}
+.bar{height:8px;background:var(--pend);margin-top:6px;overflow:hidden}
+.bar i{display:block;height:100%;background:var(--acc);width:0;transition:width .3s}
+</style>
+<div class="hd">HARLEY VIX - NATAL 2026</div>
+<div class="sub">LISTA DE CONVIDADOS | CONFIRMAÇÃO DE PRESENÇA</div>
+<div class="stats">
+  <div><small>Convidados</small><b id="nTot"></b></div>
+  <div class="s-ok"><small>Confirmados</small><b id="nOk"></b></div>
+  <div class="s-pe"><small>Pendentes</small><b id="nPe"></b></div>
+</div>
+<div class="bar"><i id="barFill"></i></div>
+
+<style>
+.tools{display:flex;flex-wrap:wrap;gap:8px;margin:16px 0 10px}
+.tools input{flex:1 1 200px;font-size:16px;padding:10px 12px;border:1px solid var(--line);border-radius:6px;background:var(--bg);min-height:44px}
+.seg{display:flex;border:1px solid var(--line);border-radius:6px;overflow:hidden}
+.seg button{border:0;background:var(--bg);padding:0 12px;min-height:44px;font-size:14px;font-weight:700;color:var(--mute)}
+.seg button.on{background:var(--dk);color:#fff}
+.add{display:flex;gap:8px;margin-bottom:14px}
+.add input{flex:1;font-size:16px;padding:10px 12px;border:1px dashed var(--line);border-radius:6px;background:var(--bg);min-height:44px}
+.btn{border:0;border-radius:6px;background:var(--dk);color:#fff;font-weight:700;padding:0 16px;min-height:44px;font-size:15px}
+.btn.alt{background:var(--beige);color:var(--ink)}
+</style>
+<div class="tools">
+  <input id="q" type="search" placeholder="Buscar convidado" aria-label="Buscar convidado">
+  <div class="seg" role="group" aria-label="Filtro">
+    <button data-f="all" class="on">Todos</button>
+    <button data-f="ok">Confirmados</button>
+    <button data-f="pe">Pendentes</button>
+  </div>
+</div>
+<form class="add" id="addForm">
+  <input id="newName" placeholder="Cadastrar novo convidado" aria-label="Nome do novo convidado" autocomplete="off">
+  <button class="btn" type="submit">Adicionar</button>
+</form>
+
+<style>
+table{width:100%;border-collapse:collapse;font-size:15px}
+thead th{background:var(--dk);color:#fff;text-align:left;font-size:13px;font-weight:700;padding:8px}
+th.n,td.n{width:48px;text-align:center}
+th.c,td.c{width:38%;text-align:center}
+tbody tr{cursor:pointer;user-select:none}
+tbody td{border-bottom:1px solid var(--line);padding:0 8px;height:46px}
+tbody tr:nth-child(even) td.nm,tbody tr:nth-child(even) td.n{background:var(--row)}
+td.n{color:var(--mute);font-size:13px}
+td.c{background:var(--pend);font-weight:900;font-size:14px;position:relative}
+tr.ok td.c{background:var(--ok);color:#137a43}
+tr.ok td.c::before{content:"";display:inline-block;width:10px;height:10px;border-radius:50%;background:var(--acc);margin-right:8px;vertical-align:1px}
+tbody tr:active td{filter:brightness(.95)}
+.del{position:absolute;right:2px;top:50%;transform:translateY(-50%);width:36px;height:36px;border:0;background:none;color:var(--mute);font-size:20px;line-height:1;opacity:.55}
+.del:hover{opacity:1}
+.empty{text-align:center;color:var(--mute);padding:24px}
+.hint{font-size:13px;color:var(--mute);margin:8px 0 0}
+</style>
+<table>
+  <thead><tr><th class="n">Nº</th><th>Nome do convidado</th><th class="c">Confirmação de presença</th></tr></thead>
+  <tbody id="list"></tbody>
+</table>
+<p class="empty" id="empty" hidden>Nenhum convidado encontrado.</p>
+<p class="hint">Toque no nome para confirmar ou desfazer. O progresso fica salvo neste navegador.</p>
+
+<style>
+.exp{margin-top:24px;border-top:2px solid var(--dk);padding-top:16px}
+.exp h2{font-size:18px;margin:0 0 4px}
+.exp p{margin:0 0 12px;color:var(--mute);font-size:14px}
+.exp .row{display:flex;flex-wrap:wrap;gap:8px}
+.reset{margin-top:28px;font-size:14px;color:var(--mute)}
+.reset summary{cursor:pointer;min-height:44px;display:flex;align-items:center}
+.btn.warn{background:#a3352a}
+</style>
+<section class="exp">
+  <h2>Exportar para o cliente</h2>
+  <p>Planilha (.csv abre no Excel e no Google Sheets) ou texto pronto para colar no WhatsApp/e-mail.</p>
+  <div class="row">
+    <button class="btn" id="dlCsv" hidden>Baixar planilha (.csv)</button>
+    <button class="btn alt" id="cpAll">Copiar lista completa</button>
+    <button class="btn alt" id="cpOk">Copiar só confirmados</button>
+  </div>
+</section>
+<details class="reset">
+  <summary>Restaurar lista original</summary>
+  <p>Apaga as alterações feitas aqui e volta para a lista enviada.</p>
+  <button class="btn warn" id="resetBtn">Restaurar agora</button>
+</details>
+
+<style>
+.toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--dk);color:#fff;padding:12px 16px;border-radius:8px;display:flex;gap:14px;align-items:center;font-size:15px;box-shadow:0 6px 20px #0004;max-width:calc(100% - 32px)}
+.toast button{background:none;border:0;color:#7fe0a8;font-weight:900;min-height:36px}
+</style>
+<div class="toast" id="toast" hidden><span id="toastMsg"></span><button id="toastBtn" hidden>Desfazer</button></div>
+
+</div>
+
+<script>
+{
+const RAW=["Adriana Guimarães","Adriano Gregio","Alexandre Barreto","Alexandre Bartele","Alexandre BVOLT","Ana Guest","Ana Paula Sá Leitão","Ana Thereza","André Biguet","André Pedrotti","Andrea Bartele","Augusto","Babi Leite","Beta Martinez","Bruna Chioro","Bruna Vicente","Bruno","Bruno França","Buba Flores","Camila Ramos","Carla Tiffa","Charles Chain","Constance Zahn","Danilo Camargos","Denilson Lima","Dime Medeiros","Edda Ugolini","Eduardo Zanit","Érica Moraes","Estephan","Felipe Azenha","Felipe Sigrist","Flávia Boutros","Flávia Queiroz","Flavia Terpins","Gabriela Amaral","Gabriela Lancelotti","Gabriela Velano","Giu Choen - Marriage","Giuliana Lancelotti","Guilherme Lessa","Gustavo Macedo","Harley Vix","Heloisa Julianto","Henrico Carlo","Herbie","Isabela Suplicy","Isabela Vieira","Isabella Fiorentino","Ivan","Jamila Santana","Jamine Tinoco","José Vitor","JP","Juliana Monsô","Julio","Karina Matos","Karla Feet","Kézya","Leandro Sant'Ana","Leonardo Cordeiro","Lucas Ionaldo","Luís Cortes","Maisa Lemos","Manu Carvalho","Marçal Vilas","Mari Dedivitis","Mario Sérgio","Mauro Help","Miguel Alcade","Nathália Barts","Neto Nasi","Olga","Otávio","Patricia Cardim","Paula Manente","Paula Raimo","Pedro Fonseca","Priscila Monteiro","Rafael Munis","Renata Garcia","Renato Lazarin","Rick Arruda","Rodrigo Monsô","Rodrigo Plaça","Rogério","Teo Vander Guest","Thamara Helena","Thaya Marcondes","Vivi Farah","Viviane Velano","Yasmin Bahjat Ayache"];
+const OKN=[1,2,3,6,7,8,9,10,11,12,13,17,18,21,22,23,25,26,27,28,29,30,31,32,33,35,37,38,40,41,42,43,44,45,46,48,49,50,51,52,54,56,57,58,60,61,62,63,64,65,66,67,68,70,71,74,75,76,77,78,79,80,81,82,83,85,86,87,89];
+const KEY="harleyvix-natal2026-v1";
+const ADD=[["a1","João Lima",true],["a2","Lucas Machado",false],["a3","Sirlene Machado",false]];
+const seed=()=>RAW.map((n,i)=>({id:"g"+(i+1),n,c:OKN.includes(i+1)})).concat(ADD.map(([id,n,c])=>({id,n,c})));
+let G;
+try{G=JSON.parse(localStorage.getItem(KEY))}catch(e){}
+if(!Array.isArray(G))G=seed();
+else{let done=[];try{done=JSON.parse(localStorage.getItem(KEY+"-add"))||[]}catch(e){}
+  for(const [id,n,c] of ADD){if(done.includes(id))continue;done.push(id);if(!G.some(g=>g.id===id||g.n.normalize("NFD").replace(/[̀-ͯ]/g,"").toLowerCase()===n.normalize("NFD").replace(/[̀-ͯ]/g,"").toLowerCase()))G.push({id,n,c})}
+  try{localStorage.setItem(KEY+"-add",JSON.stringify(done));localStorage.setItem(KEY,JSON.stringify(G))}catch(e){}}
+let filter="all",q="",lastDel=null,tT;
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const norm=s=>s.normalize("NFD").replace(/[̀-ͯ]/g,"").toLowerCase();
+const sorted=()=>[...G].sort((a,b)=>a.n.localeCompare(b.n,"pt-BR",{sensitivity:"base"}));
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(G))}catch(e){}};
+
+function render(){
+  const all=sorted(),ok=G.filter(g=>g.c).length;
+  $("nTot").textContent=G.length;$("nOk").textContent=ok;$("nPe").textContent=G.length-ok;
+  $("barFill").style.width=(G.length?ok/G.length*100:0)+"%";
+  const qq=norm(q);
+  const rows=all.map((g,i)=>({g,i:i+1})).filter(({g})=>(filter==="all"||(filter==="ok")===g.c)&&(!qq||norm(g.n).includes(qq)));
+  $("list").innerHTML=rows.map(({g,i})=>`<tr data-id="${g.id}" class="${g.c?"ok":""}" tabindex="0" aria-pressed="${g.c}"><td class="n">${i}</td><td class="nm">${esc(g.n)}</td><td class="c">${g.c?"OK":""}<button class="del" data-del="${g.id}" aria-label="Remover ${esc(g.n)}">×</button></td></tr>`).join("");
+  $("empty").hidden=rows.length>0;
+}
+function toast(msg,undo){
+  $("toastMsg").textContent=msg;$("toastBtn").hidden=!undo;$("toast").hidden=false;
+  clearTimeout(tT);tT=setTimeout(()=>{$("toast").hidden=true},undo?6000:2500);
+}
+function toggle(id){const g=G.find(x=>x.id===id);if(!g)return;g.c=!g.c;save();render()}
+
+$("list").addEventListener("click",e=>{
+  const d=e.target.closest("[data-del]");
+  if(d){e.stopPropagation();const i=G.findIndex(x=>x.id===d.dataset.del);if(i<0)return;lastDel={g:G[i],i};G.splice(i,1);save();render();toast(`${lastDel.g.n} removido`,true);return}
+  const tr=e.target.closest("tr[data-id]");if(tr)toggle(tr.dataset.id);
+});
+$("list").addEventListener("keydown",e=>{if((e.key==="Enter"||e.key===" ")&&e.target.matches("tr[data-id]")){e.preventDefault();toggle(e.target.dataset.id)}});
+$("toastBtn").addEventListener("click",()=>{if(lastDel){G.splice(lastDel.i,0,lastDel.g);lastDel=null;save();render()}$("toast").hidden=true});
+document.querySelector(".seg").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;filter=b.dataset.f;document.querySelectorAll(".seg button").forEach(x=>x.classList.toggle("on",x===b));render()});
+$("q").addEventListener("input",e=>{q=e.target.value;render()});
+$("addForm").addEventListener("submit",e=>{
+  e.preventDefault();const n=$("newName").value.trim().replace(/\s+/g," ");if(!n)return;
+  if(G.some(g=>norm(g.n)===norm(n))){toast("Esse nome já está na lista");return}
+  G.push({id:"n"+Date.now(),n,c:false});save();$("newName").value="";q="";$("q").value="";render();toast(`${n} adicionado`);
+});
+$("resetBtn").addEventListener("click",()=>{G=seed();save();render();document.querySelector(".reset").open=false;toast("Lista original restaurada")});
+
+const stamp=()=>new Date().toLocaleString("pt-BR",{dateStyle:"short",timeStyle:"short"});
+function text(onlyOk){
+  const all=sorted(),ok=G.filter(g=>g.c).length;
+  let t=`HARLEY VIX - NATAL 2026\nLista de convidados (atualizada em ${stamp()})\n\nConvidados: ${G.length} | Confirmados: ${ok} | Pendentes: ${G.length-ok}\n`;
+  if(onlyOk){t+=`\nCONFIRMADOS\n`+all.filter(g=>g.c).map((g,i)=>`${i+1}. ${g.n}`).join("\n")}
+  else{t+=`\nCONFIRMADOS\n`+all.filter(g=>g.c).map((g,i)=>`${i+1}. ${g.n}`).join("\n")+`\n\nPENDENTES\n`+all.filter(g=>!g.c).map((g,i)=>`${i+1}. ${g.n}`).join("\n")}
+  return t;
+}
+async function copy(t){try{await navigator.clipboard.writeText(t);toast("Lista copiada")}catch(e){toast("Não foi possível copiar")}}
+$("cpAll").addEventListener("click",()=>copy(text(false)));
+$("cpOk").addEventListener("click",()=>copy(text(true)));
+
+let dl=null;
+const csv=()=>{const q=s=>`"${String(s).replace(/"/g,'""')}"`;return "﻿"+["Nº;Nome do convidado;Confirmação de presença",...sorted().map((g,i)=>[i+1,q(g.n),g.c?"OK":"Pendente"].join(";"))].join("\r\n")};
+$("dlCsv").addEventListener("click",async()=>{
+  const blob=new Blob([csv()],{type:"text/csv;charset=utf-8"}),fn="Harley Vix - Natal 2026 - convidados.csv";
+  if(!dl){const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download=fn;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),2000);return}
+  try{await dl.save({filename:"Harley Vix - Natal 2026 - convidados.csv",data:new Blob([csv()],{type:"text/csv;charset=utf-8"})});}
+  catch(e){toast("Download cancelado")}
+});
+
+render();
+if(!(window.claude&&window.claude.use)){$("dlCsv").hidden=false;if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js").catch(()=>{})}
+else{window.claude.use("downloads").then(d=>{if(d){dl=d;$("dlCsv").hidden=false}}).catch(()=>{})}
+}
+</script>
+</body>
+</html>
